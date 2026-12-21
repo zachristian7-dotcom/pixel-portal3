@@ -1,33 +1,69 @@
-const PROXY_URL = 'https://corsproxy.io?';
+/* Pixel Portal same-origin offline support.
+   External game and CDN requests are intentionally never proxied or rewritten. */
+const CACHE_NAME = "pixel-portal-static-v1";
 
-self.addEventListener('install', (event) => {
-  // Forces the service worker to activate immediately without waiting for a page reload
-  self.skipWaiting();
+self.addEventListener("install", event => {
+  event.waitUntil(self.skipWaiting());
 });
 
-self.addEventListener('activate', (event) => {
-  // Allows the service worker to control all open tabs immediately
-  event.waitUntil(self.clients.claim());
-});
-
-self.addEventListener('fetch', (event) => {
-  const requestUrl = event.request.url;
-
-  // Detect if the game is requesting a file from jsDelivr or another CDN
-  if (requestUrl.includes('jsdelivr.net') || requestUrl.includes('cdnjs') || requestUrl.includes('unpkg.com')) {
-    
-    event.respondWith(
-      // Try loading through the proxy first
-      fetch(PROXY_URL + encodeURIComponent(requestUrl))
-        .catch(() => {
-          // FAILOVER: If the proxy fails or is blocked, swap to the unblocked Fastly mirror
-          if (requestUrl.includes('cdn.jsdelivr.net')) {
-            const fallbackUrl = requestUrl.replace('cdn.jsdelivr.net', 'fastly.jsdelivr.net');
-            return fetch(fallbackUrl);
-          }
-          // Fallback to the original request if no mirror exists
-          return fetch(event.request);
-        })
+self.addEventListener("activate", event => {
+  event.waitUntil((async () => {
+    const keys = await caches.keys();
+    await Promise.all(
+      keys
+        .filter(key => key.startsWith("pixel-portal-") && key !== CACHE_NAME)
+        .map(key => caches.delete(key))
     );
+    await self.clients.claim();
+  })());
+});
+
+self.addEventListener("fetch", event => {
+  const request = event.request;
+  if (request.method !== "GET") return;
+
+  const url = new URL(request.url);
+  if (url.origin !== self.location.origin) return;
+
+  if (request.mode === "navigate") {
+    event.respondWith((async () => {
+      try {
+        const response = await fetch(request);
+        if (response && response.ok) {
+          const cache = await caches.open(CACHE_NAME);
+          cache.put(request, response.clone());
+        }
+        return response;
+      } catch (error) {
+        const cached = await caches.match(request);
+        if (cached) return cached;
+        const fallback = await caches.match("./error.html");
+        if (fallback) return fallback;
+        return new Response("Pixel Portal is offline. Please reconnect and try again.", {
+          status: 503,
+          headers: { "Content-Type": "text/plain; charset=utf-8" }
+        });
+      }
+    })());
+    return;
   }
+
+  event.respondWith((async () => {
+    const cache = await caches.open(CACHE_NAME);
+    const cached = await cache.match(request);
+
+    try {
+      const response = await fetch(request);
+      if (response && response.ok && response.type === "basic") {
+        cache.put(request, response.clone());
+      }
+      return response;
+    } catch (error) {
+      if (cached) return cached;
+      return new Response("This Pixel Portal file is not available offline.", {
+        status: 503,
+        headers: { "Content-Type": "text/plain; charset=utf-8" }
+      });
+    }
+  })());
 });
