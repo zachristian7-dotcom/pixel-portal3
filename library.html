@@ -6,6 +6,7 @@
 <script src="tabcloak.js"></script>
 <link rel="icon" href="images/favicon.png" id="base-favicon">
 <link rel="icon" href="" id="dynamic-favicon">
+<link rel="stylesheet" href="liquid-glass.css">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
 <style>
@@ -1044,7 +1045,7 @@ function renderCloaks(){
 
   container.innerHTML = Object.entries(cloaks).map(([key, c]) => `
     <button class="cloak-btn" onclick="setCloak('${key}')">
-      <img src="${c.icon}" onerror="this.style.display='none'">
+      <img src="${c.icon}" alt="" aria-hidden="true" onerror="this.style.display='none'">
       <span>${c.title}</span>
     </button>
   `).join("");
