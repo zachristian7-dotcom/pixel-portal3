@@ -532,9 +532,26 @@ img {
 .settings-content{
   padding:25px;
   border-radius:20px;
-  width:320px;
-  text-align:center;
+  width:min(560px, calc(100vw - 32px));
+  max-height: min(85vh, 760px);
+  overflow-y:auto;
+  text-align:left;
 }
+.settings-content h2 { text-align:center; }
+.settings-intro, .settings-help { opacity:.88; font-size:13px; line-height:1.5; }
+.settings-section { margin:18px 0; padding:14px; border:1px solid rgba(255,255,255,.22); border-radius:14px; }
+.settings-section h3 { margin:0 0 12px; }
+.setting-row { display:flex; align-items:center; justify-content:space-between; gap:16px; padding:10px 0; }
+.setting-row select { max-width:160px; }
+.settings-action { margin:6px 0; padding:9px 13px; border:1px solid rgba(255,255,255,.25); border-radius:10px; background:rgba(255,255,255,.13); color:white; cursor:pointer; }
+.custom-cloak { display:grid; gap:7px; margin-top:14px; text-align:left; }
+.custom-cloak input { box-sizing:border-box; width:100%; }
+.settings-content button:focus-visible, .settings-content input:focus-visible, .settings-content select:focus-visible, .settings-btn:focus-visible { outline:3px solid #ffe66d; outline-offset:3px; }
+body.high-contrast { color:#fff; background-color:#000; }
+body.high-contrast .glass, body.high-contrast .settings-section { background:rgba(0,0,0,.94); border:2px solid #fff; }
+body.large-text { font-size:112.5%; }
+body.larger-text { font-size:125%; }
+body.reduce-motion *, body.reduce-motion *::before, body.reduce-motion *::after { animation-duration:.01ms !important; animation-iteration-count:1 !important; scroll-behavior:auto !important; transition-duration:.01ms !important; }
 
 /* OPTIONS */
 .cloak-options{
@@ -742,67 +759,96 @@ a {
   <a href="dmca.html">DMCA</a>
 </div>
 
-<!-- SINGLE SETTINGS POPUP (FIXED DUPLICATE REMOVED) -->
-<div id="settingsPopup" class="settings-popup">
+<!-- SETTINGS: ACCESSIBILITY + TAB APPEARANCE -->
+<div id="settingsPopup" class="settings-popup" role="dialog" aria-modal="true" aria-labelledby="settingsTitle" aria-hidden="true">
   <div class="settings-content glass">
+    <h2 id="settingsTitle">⚙️ Settings</h2>
+    <p class="settings-intro">Make Pixel Portal more comfortable to use.</p>
 
-    <h2>⚙️ Settings</h2>
+    <section class="settings-section" aria-labelledby="accessibilityTitle">
+      <h3 id="accessibilityTitle">Accessibility</h3>
+      <label class="setting-row" for="textSize">
+        <span>Text size</span>
+        <select id="textSize">
+          <option value="normal">Default</option>
+          <option value="large">Large</option>
+          <option value="larger">Extra large</option>
+        </select>
+      </label>
+      <label class="setting-row" for="highContrast">
+        <span>High contrast</span>
+        <input type="checkbox" id="highContrast">
+      </label>
+      <label class="setting-row" for="reduceMotion">
+        <span>Reduce motion</span>
+        <input type="checkbox" id="reduceMotion">
+      </label>
+    </section>
 
-    <h3>Tab Cloaking</h3>
+    <section class="settings-section" aria-labelledby="tabAppearanceTitle">
+      <h3 id="tabAppearanceTitle">Tab Appearance</h3>
+      <p class="settings-help">Choose how the Pixel Portal browser tab looks on your device. This changes the tab title and icon only.</p>
+      <div class="cloak-options" id="cloakOptions"></div>
+      <button class="settings-action" onclick="resetCloak()">Reset tab appearance</button>
+      <div class="custom-cloak">
+        <label for="customTitle">Custom tab title</label>
+        <input id="customTitle" placeholder="Enter a tab title">
+        <label for="customIcon">Custom tab icon URL</label>
+        <input id="customIcon" placeholder="https://example.com/icon.png" inputmode="url">
+        <button class="settings-action" onclick="applyCustomCloak()">Apply custom tab appearance</button>
+      </div>
+    </section>
 
-    <div class="cloak-options" id="cloakOptions"></div>
-    <button class="close-btn" onclick="resetCloak()">Reset to Default</button>
-    <div class="custom-cloak">
-      <input id="customTitle" placeholder="Custom Title">
-      <input id="customIcon" placeholder="Favicon URL">
-      <button onclick="applyCustomCloak()">Apply Custom</button>
-    </div>
-
-    <button class="close-btn" onclick="closeSettings()">Close</button>
-
+    <button class="close-btn" onclick="closeSettings()">Close settings</button>
   </div>
 </div>
 
 <script src="games.js"></script>
 <script>
-const closeBtn = document.getElementById('closeBtn');
-const actionBtn = document.getElementById('actionBtn'); // Target the action button
-const overlay = document.getElementById('popupOverlay');
-
-// Automatically open the popup when the page loads
-window.onload = function() {
-  overlay.style.display = 'flex';
-};
-
-// Close popup via X button
-closeBtn.addEventListener('click', () => {
-  overlay.style.display = 'none';
-});
-
-// Close popup via Action button
-actionBtn.addEventListener('click', () => {
-  overlay.style.display = 'none';
-  
-  // Optional: If you want to redirect the user to a shop page after closing, 
-  // uncomment the line below and change the URL:
-  // window.location.href = "https://yourshop.com";
-});
-
-// Close popup if user clicks on the dark background
-window.addEventListener('click', (e) => {
-  if (e.target === overlay) {
-    overlay.style.display = 'none';
-  }
-});
-
-
+let settingsReturnFocus = null;
 function openSettings(){
-  document.getElementById("settingsPopup").style.display = "flex";
+  const popup = document.getElementById("settingsPopup");
+  settingsReturnFocus = document.activeElement;
+  popup.style.display = "flex";
+  popup.setAttribute("aria-hidden", "false");
+  popup.querySelector("button, input, select").focus();
 }
-
 function closeSettings(){
-  document.getElementById("settingsPopup").style.display = "none";
+  const popup = document.getElementById("settingsPopup");
+  popup.style.display = "none";
+  popup.setAttribute("aria-hidden", "true");
+  if (settingsReturnFocus) settingsReturnFocus.focus();
 }
+document.addEventListener("keydown", event => {
+  if (event.key === "Escape") closeSettings();
+});
+document.getElementById("settingsPopup").addEventListener("click", event => {
+  if (event.target.id === "settingsPopup") closeSettings();
+});
+
+function applyAccessibilitySettings(){
+  const size = document.getElementById("textSize").value;
+  document.body.classList.toggle("large-text", size === "large");
+  document.body.classList.toggle("larger-text", size === "larger");
+  document.body.classList.toggle("high-contrast", document.getElementById("highContrast").checked);
+  document.body.classList.toggle("reduce-motion", document.getElementById("reduceMotion").checked);
+  localStorage.setItem("pp-text-size", size);
+  localStorage.setItem("pp-high-contrast", document.getElementById("highContrast").checked ? "1" : "0");
+  localStorage.setItem("pp-reduce-motion", document.getElementById("reduceMotion").checked ? "1" : "0");
+}
+function loadAccessibilitySettings(){
+  const size = localStorage.getItem("pp-text-size") || "normal";
+  const contrast = localStorage.getItem("pp-high-contrast") === "1";
+  const motion = localStorage.getItem("pp-reduce-motion") === "1";
+  document.getElementById("textSize").value = size;
+  document.getElementById("highContrast").checked = contrast;
+  document.getElementById("reduceMotion").checked = motion;
+  document.getElementById("textSize").addEventListener("change", applyAccessibilitySettings);
+  document.getElementById("highContrast").addEventListener("change", applyAccessibilitySettings);
+  document.getElementById("reduceMotion").addEventListener("change", applyAccessibilitySettings);
+  applyAccessibilitySettings();
+}
+loadAccessibilitySettings();
 </script>
 <script>
 
