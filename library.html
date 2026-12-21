@@ -829,7 +829,32 @@ function closeSettings(){
   if (settingsReturnFocus) settingsReturnFocus.focus();
 }
 document.addEventListener("keydown", event => {
-  if (event.key === "Escape") closeSettings();
+  const popup = document.getElementById("settingsPopup");
+  if (!popup || popup.getAttribute("aria-hidden") === "true") return;
+
+  if (event.key === "Escape") {
+    event.preventDefault();
+    closeSettings();
+    return;
+  }
+
+  if (event.key === "Tab") {
+    const focusable = [...popup.querySelectorAll(
+      'button:not([disabled]), input:not([disabled]), select:not([disabled]), a[href], [tabindex]:not([tabindex="-1"])'
+    )].filter(el => el.getClientRects().length > 0);
+
+    if (!focusable.length) return;
+    const first = focusable[0];
+    const last = focusable[focusable.length - 1];
+
+    if (event.shiftKey && document.activeElement === first) {
+      event.preventDefault();
+      last.focus();
+    } else if (!event.shiftKey && document.activeElement === last) {
+      event.preventDefault();
+      first.focus();
+    }
+  }
 });
 document.getElementById("settingsPopup").addEventListener("click", event => {
   if (event.target.id === "settingsPopup") closeSettings();
@@ -905,7 +930,7 @@ function renderGames(){
         card.setAttribute("aria-label", `Open collection: ${col.name}`);
 
         card.innerHTML = `
-          <img src="images/${col.thumbnails}">
+          <img src="images/${col.thumbnails}" alt="" loading="lazy" decoding="async">
           <h3>${col.name}</h3>
           <p>${col.desc}</p>
         `;
@@ -981,7 +1006,7 @@ function renderCard(game){
     (game.new ? " new" : "");
 
   card.innerHTML = `
-    <img src="images/${game.thumbnail}">
+    <img src="images/${game.thumbnail}" alt="" loading="lazy" decoding="async">
     <h3>${game.name}</h3>
     <p>${game.description}</p>
     <p>Added on ${game.added}</p>
