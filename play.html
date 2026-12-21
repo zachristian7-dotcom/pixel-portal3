@@ -2,17 +2,12 @@
 <html lang="en">
 <head>
 <script>
-  if ('serviceWorker' in navigator) {
-    // Register the service worker at the root level
-    navigator.serviceWorker.register('./sw.js', { scope: './' })
-      .then((reg) => {
-        console.log('Proxy active and protecting CDNs!');
-        // Automatically reload once if the worker just took control to fix initial load blank screens
-        if (!navigator.serviceWorker.controller) {
-          window.location.reload();
-        }
-      })
-      .catch(err => console.error('Proxy registration failed:', err));
+  // Cache only Pixel Portal's own static files. External game/CDN requests are left untouched.
+  if ('serviceWorker' in navigator && window.location.protocol === 'https:') {
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('./sw.js', { scope: './' })
+        .catch(error => console.warn('Pixel Portal offline support unavailable:', error));
+    });
   }
 </script>
 <meta charset="UTF-8">
@@ -434,13 +429,14 @@ gameFrame {
 
 }
 </style>
-<script src="tabcloak.js"></script>
 </head>
 <body>
 
-<header onclick="location.href='library.html'">
-  <span class="pixel">PIXEL</span>
-  <span class="portal">PORTAL</span>
+<header class="logo">
+  <a href="library.html" class="logo-link" aria-label="Pixel Portal home">
+    <span class="pixel">PIXEL</span>
+    <span class="portal">PORTAL</span>
+  </a>
 </header>
 
 <div class="main-layout">
@@ -448,12 +444,12 @@ gameFrame {
   <!-- LEFT: GAME -->
   <div class="game-wrapper">
     <div class="game-container">
-      <iframe id="gameFrame" allowfullscreen scrolling="no"></iframe>
+      <iframe id="gameFrame" title="Game player" allowfullscreen scrolling="no"></iframe>
 
       <div class="game-bar glass">
         <span id="gameTitle">Loading...</span>
           <p>Fullscreen not working? <a id="gameLink" href="#">Click here to play a different version!</a></p>
-        <button class="fullscreen-btn glass" onclick="goFullscreen()">⛶</button>
+        <button class="fullscreen-btn glass" type="button" aria-label="Enter game fullscreen" onclick="goFullscreen()">⛶</button>
       </div>
     </div>
   </div>
@@ -465,10 +461,10 @@ gameFrame {
   <h3>Games You Might Like</h3>
 
   <!-- Sticky request tag BELOW the title -->
-  <div class="request-tag" onclick="window.location.href='request.html'">
+  <a class="request-tag" href="request.html">
     <div class="request-title">Want to see new games on Pixel Portal?</div>
     <div class="request-subtitle">Click on this tag to request new games!</div>
-  </div>
+  </a>
 
   <!-- Suggestions container -->
   <div id="suggestions"></div>
@@ -494,13 +490,21 @@ const frame = document.getElementById("gameFrame");
 
 const titleEl = document.getElementById("gameTitle");
 
+const linkElement = document.getElementById("gameLink");
+
 if (game) {
   frame.src = `games/${game.id}.html`;
   titleEl.textContent = game.name;
+  linkElement.href = `games/${game.id}.html`;
 } else {
-  frame.src = "";
+  frame.removeAttribute("src");
   titleEl.textContent = "Game not found";
-  frame.insertAdjacentHTML("beforebegin", "<p style='color:white;font-size:18px;'>Game not found. Please go back to the library.</p>");
+  linkElement.href = "library.html";
+  linkElement.textContent = "Return to the library";
+  const message = document.createElement("p");
+  message.className = "game-error";
+  message.textContent = "That game could not be found. Return to the library to choose another.";
+  frame.insertAdjacentElement("beforebegin", message);
 }
 
 function goFullscreen() {
@@ -513,31 +517,33 @@ function goFullscreen() {
 const suggestions = document.getElementById("suggestions");
 
 games.forEach(g => {
-  if (g.id === gameId) return; // skip current game
+  if (g.id === gameId) return;
 
-  const div = document.createElement("div");
-  div.className = "suggestion";
-  div.onclick = () => {
-    window.location.href = `play.html?game=${g.id}`;
-  };
+  const link = document.createElement("a");
+  link.className = "suggestion";
+  link.href = `play.html?game=${encodeURIComponent(g.id)}`;
 
-  div.innerHTML = `
-    <img src="images/${g.thumbnail}" alt="${g.name}">
-    <div class="suggestion-info">
-      <div class="suggestion-title">${g.name}</div>
-      <div class="suggestion-desc">${g.description}</div>
-    </div>
-  `;
+  const image = document.createElement("img");
+  image.src = `images/${g.thumbnail}`;
+  image.alt = "";
+  image.loading = "lazy";
+  image.decoding = "async";
 
-  suggestions.appendChild(div);
+  const info = document.createElement("span");
+  info.className = "suggestion-info";
+
+  const title = document.createElement("span");
+  title.className = "suggestion-title";
+  title.textContent = g.name;
+
+  const description = document.createElement("span");
+  description.className = "suggestion-desc";
+  description.textContent = g.description;
+
+  info.append(title, description);
+  link.append(image, info);
+  suggestions.appendChild(link);
 });
-</script>
-<script>
-  // 2. Select the link element
-  const linkElement = document.getElementById('gameLink');
-
-  // 3. Replace the href with the dynamic game ID
-  linkElement.href = `games/${game.id}.html`;
 </script>
 </body>
 </html>
