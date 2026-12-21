@@ -128,8 +128,9 @@ body.teacher-safe .teacher-safe-indicator {
   font-size: 12px;
   opacity: 0.7;
 }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration:.01ms !important; animation-iteration-count:1 !important; transition-duration:.01ms !important; scroll-behavior:auto !important; } }
+@media (max-width:700px) { .bottom-nav { position:static; transform:none; width:fit-content; max-width:calc(100% - 24px); margin:28px auto 16px; flex-wrap:wrap; justify-content:center; } }
 </style>
-<script src="tabcloak.js"></script>
 </head>
 
 <body>
@@ -148,6 +149,7 @@ body.teacher-safe .teacher-safe-indicator {
   No downloads. No accounts. Just click and play.<br><br>
   
   <a class="button glass" href="library.html">Enter Pixel Portal</a>
+  <p><a href="accessibility.html">Accessibility &amp; School Use</a></p>
   
   <br>
 <div class="teacher-safe-indicator">Teacher Safe Mode Active</div>
