@@ -226,9 +226,11 @@ body.larger-text {
 /* User setting and operating-system preference both reduce motion. */
 body.reduce-motion *,
 body.reduce-motion *::before,
-body.reduce-motion *::after,
-@media (prefers-reduced-motion: reduce) {
-  /* The media query below provides the actual system-preference override. */
+body.reduce-motion *::after {
+  animation-duration: .01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: .01ms !important;
+  scroll-behavior: auto !important;
 }
 
 @media (prefers-reduced-motion: reduce) {
